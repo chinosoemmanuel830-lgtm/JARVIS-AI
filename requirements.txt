@@ -1,0 +1,13 @@
+ollama
+python-dotenv
+numpy
+sounddevice
+faster-whisper
+pyttsx3
+flask
+piper-tts
+psutil
+pypdf
+python-docx
+opencv-python>=4.8,<5
+rapidocr-onnxruntime

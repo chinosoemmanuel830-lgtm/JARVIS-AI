@@ -1,0 +1,23 @@
+{
+  "_help": "Edit this file to choose what JARVIS may do. It is re-read on every command, so no restart is needed. Only things listed here can be opened, read or run. In paths use forward slashes, for example C:/Users/YOU/Downloads",
+  "approved_folders": [
+    "C:\\Users\\DELL\\Documents\\JarvisFiles"
+  ],
+  "notes_folder": "C:\\Users\\DELL\\Documents\\JarvisFiles\\Notes",
+  "approved_apps": {
+    "notepad": "notepad.exe",
+    "calculator": "calc.exe",
+    "paint": "mspaint.exe",
+    "file explorer": "explorer.exe",
+    "task manager": "taskmgr.exe"
+  },
+  "approved_websites": [
+    "google.com",
+    "wikipedia.org",
+    "youtube.com",
+    "github.com",
+    "ollama.com",
+    "python.org"
+  ],
+  "approved_scripts": {}
+}

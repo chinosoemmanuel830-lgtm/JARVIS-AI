@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>J.A.R.V.I.S. Dashboard</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">
+    <span class="logo-mark" aria-hidden="true"></span>
+    <div><h1>J.A.R.V.I.S.</h1><small>Local control dashboard</small></div>
+  </div>
+  <div class="chips">
+    <span class="chip" id="chipBrain">BRAIN …</span>
+    <span class="chip" id="chipModel">MODEL …</span>
+    <span class="chip" id="chipVoice">VOICE OFF</span>
+    <span class="chip" id="chipCam">CAMERA OFF</span>
+    <span class="chip warn" id="chipRobot">ROBOT NOT CONNECTED</span>
+  </div>
+  <button class="estop" id="btnStop" title="Stops speech and voice listening now. Robot stop arrives with the hardware.">
+    EMERGENCY STOP
+  </button>
+</header>
+
+<main class="grid">
+  <!-- LEFT: robot monitoring (placeholders until hardware exists) -->
+  <section class="col">
+    <div class="panel">
+      <h2>Computer</h2>
+      <div class="meters">
+        <div class="meter"><span>CPU</span><div class="bar"><i id="barCpu"></i></div><b id="valCpu">—</b></div>
+        <div class="meter"><span>RAM</span><div class="bar"><i id="barRam"></i></div><b id="valRam">—</b></div>
+        <div class="meter"><span>DISK</span><div class="bar"><i id="barDisk"></i></div><b id="valDisk">—</b></div>
+      </div>
+      <p class="note" id="battLine"></p>
+      <label class="check"><input type="checkbox" id="chkComputer" checked> Allow computer actions</label>
+      <h3 class="sub">Approved apps</h3>
+      <div class="row" id="appButtons"></div>
+      <h3 class="sub">Approved folders</h3>
+      <ul class="folders" id="folderList"></ul>
+      <p class="note">Try: “find files report”, “summarise file notes.txt”, “open notepad”.
+        To change permissions, edit <code>config\computer_permissions.json</code>.</p>
+      <button class="ghost" id="btnPermRefresh">REFRESH LIST</button>
+    </div>
+
+    <div class="panel">
+      <h2>Robot monitor</h2>
+      <p class="note">Robot hardware arrives in Stages 8–9. Nothing here is simulated: values stay “—” until a real robot reports them.</p>
+      <dl class="readouts">
+        <div><dt>Connection</dt><dd class="bad">NOT CONNECTED</dd></div>
+        <div><dt>Battery</dt><dd>—</dd></div>
+        <div><dt>Movement</dt><dd>—</dd></div>
+        <div><dt>Sensors</dt><dd>—</dd></div>
+        <div><dt>Obstacles</dt><dd>—</dd></div>
+        <div><dt>Current task</dt><dd>None</dd></div>
+        <div><dt>Hardware E-stop</dt><dd class="bad">NOT INSTALLED</dd></div>
+      </dl>
+    </div>
+
+    <div class="panel">
+      <h2>Camera <span class="cam-dot" id="camDot" title="Camera status"></span></h2>
+      <div class="camera-box" id="camBox">
+        <span id="camOff">CAMERA OFF<br><small>Private: nothing is recorded</small></span>
+        <img id="camImg" alt="Live camera feed" hidden>
+      </div>
+      <p class="note" id="camInfo"></p>
+      <div class="row"><button id="btnCam">TURN ON</button></div>
+      <div class="row" id="camActions">
+        <button class="ghost" data-say="what do you see">DESCRIBE</button>
+        <button class="ghost" data-say="read the text">READ TEXT</button>
+        <button class="ghost" data-say="what changed">WHAT CHANGED</button>
+        <button class="ghost" data-say="is anyone there">PERSON?</button>
+        <button class="ghost" data-say="what gesture am I making">GESTURE</button>
+        <button class="ghost" data-say="take a snapshot">SNAPSHOT</button>
+      </div>
+      <label class="check"><input type="checkbox" id="chkCamCloud"> Allow camera images to be sent to cloud AI</label>
+    </div>
+
+    <div class="panel">
+      <h2>Manual movement</h2>
+      <div class="dpad" aria-label="Movement controls (disabled)">
+        <button disabled>▲</button>
+        <button disabled>◀</button><button disabled>■</button><button disabled>▶</button>
+        <button disabled>▼</button>
+      </div>
+      <p class="note">Disabled: no robot connected.</p>
+    </div>
+  </section>
+
+  <!-- CENTER: AI core + conversation -->
+  <section class="col center">
+    <div class="panel pending" id="pendingBox" hidden role="alertdialog" aria-labelledby="pendingTitle">
+      <h2 id="pendingTitle">Approval needed</h2>
+      <p id="pendingText"></p>
+      <p class="note"><span id="pendingTimer"></span> seconds left. You can also say or type “yes” / “no”.</p>
+      <div class="row"><button id="btnApprove">APPROVE</button><button id="btnDeny" class="ghost danger">DENY</button></div>
+    </div>
+
+    <div class="panel core-panel">
+      <div class="reactor" id="reactor" aria-hidden="true">
+        <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+        <div class="core"></div>
+        <div class="bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
+      <div class="status-label" id="statusLabel" role="status">IDLE</div>
+      <div class="heard" id="heard">&nbsp;</div>
+    </div>
+
+    <div class="panel chat-panel">
+      <h2>Conversation</h2>
+      <div class="chat" id="chat" aria-live="polite"></div>
+      <div class="chat-input">
+        <input id="textInput" type="text" maxlength="4000" placeholder="Type a message to JARVIS…" autocomplete="off">
+        <button id="btnSend">SEND</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: controls -->
+  <section class="col">
+    <div class="panel">
+      <h2>Voice</h2>
+      <div class="row">
+        <button id="btnVoiceStart">START VOICE</button>
+        <button id="btnVoiceStop" class="ghost">STOP VOICE</button>
+      </div>
+      <p class="note" id="voiceNote">Say the wake phrase to talk.</p>
+      <label class="check"><input type="checkbox" id="chkSpeak" checked> Speak replies aloud</label>
+      <label class="check"><input type="checkbox" id="chkInterrupt"> Allow interrupting (use a headset)</label>
+      <label class="slider">Speech speed <output id="rateOut"></output>
+        <input type="range" id="rate" min="100" max="300" step="5"></label>
+      <label class="slider">Volume <output id="volOut"></output>
+        <input type="range" id="volume" min="0" max="1" step="0.05"></label>
+    </div>
+
+    <div class="panel">
+      <h2>AI model</h2>
+      <label class="field">Connection
+        <select id="modeSelect"><option value="local">Local (this computer)</option><option value="cloud">Cloud (Ollama)</option></select>
+      </label>
+      <label class="field">Model name
+        <input id="modelInput" list="modelList" placeholder="e.g. llama3.2:3b" autocomplete="off">
+        <datalist id="modelList"></datalist>
+      </label>
+      <button id="btnModel">APPLY</button>
+      <p class="note" id="modelNote"></p>
+    </div>
+
+    <div class="panel">
+      <h2>Task planner</h2>
+      <textarea id="planGoal" rows="2" maxlength="600" placeholder="Describe a task, e.g. create a project folder for a solar lamp with a README…"></textarea>
+      <div class="row"><button id="btnPlan">MAKE PLAN</button><button id="btnPlanStop" class="ghost danger">STOP PLAN</button></div>
+      <p class="note" id="planNote">I will show the plan first. Nothing runs until you approve it.</p>
+      <div id="planCard" hidden>
+        <p class="plan-head"><b id="planGoalText"></b> <span class="badge" id="planStatus"></span></p>
+        <ol class="plan-steps" id="planSteps"></ol>
+        <p class="note" id="planNotices"></p>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Memory</h2>
+      <p class="note">Saved notes: <b id="memCount">0</b><br>
+        Short-term chat memory: <b id="remembered">0</b> messages.<br>
+        Say or type “Remember that …” to save a note.</p>
+      <div class="row">
+        <button id="btnMemOpen">MEMORY MANAGER</button>
+        <button id="btnReset" class="ghost" title="Forgets this chat's context only. Saved notes stay.">CLEAR CHAT</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Notifications</h2>
+      <ul class="notes" id="notes"></ul>
+    </div>
+  </section>
+</main>
+
+<dialog id="memDialog" aria-labelledby="memTitle">
+  <div class="dlg-head">
+    <h2 id="memTitle">Memory manager</h2>
+    <button class="ghost" id="btnMemClose">CLOSE</button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="memories">Saved notes</button>
+    <button class="tab" data-tab="search">Search</button>
+    <button class="tab" data-tab="sessions">Past chats</button>
+    <button class="tab" data-tab="privacy">Privacy</button>
+  </div>
+
+  <div class="tabpane" id="tab-memories">
+    <div class="row addrow">
+      <input id="memText" type="text" maxlength="500" placeholder="Something JARVIS should remember…">
+      <select id="memCat"></select>
+      <button id="btnMemAdd">SAVE</button>
+    </div>
+    <p class="note" id="memMsg"></p>
+    <ul class="memlist" id="memList"></ul>
+  </div>
+
+  <div class="tabpane" id="tab-search" hidden>
+    <div class="row addrow">
+      <input id="searchText" type="text" maxlength="200" placeholder="Search notes and past chats…">
+      <button id="btnSearch">SEARCH</button>
+    </div>
+    <div id="searchOut"></div>
+  </div>
+
+  <div class="tabpane" id="tab-sessions" hidden>
+    <div class="split">
+      <ul class="memlist" id="sessionList"></ul>
+      <div class="chat sessionview" id="sessionView"><p class="note">Choose a conversation.</p></div>
+    </div>
+  </div>
+
+  <div class="tabpane" id="tab-privacy" hidden>
+    <label class="check"><input type="checkbox" id="setHistory"> Save conversation history on this computer</label>
+    <label class="check"><input type="checkbox" id="setCommands"> Allow “Remember that …” commands</label>
+    <p class="note">Passwords, API keys, card numbers and similar secrets are never saved as notes, and chat messages that look like secrets are not logged. Data lives in <code>data\jarvis.db</code> on this computer.</p>
+    <div class="row">
+      <button class="ghost" id="btnClearHistory">DELETE SAVED CONVERSATIONS</button>
+      <button class="ghost danger" id="btnDeleteAll">DELETE ALL NOTES</button>
+    </div>
+  </div>
+</dialog>
+<script src="/static/app.js"></script>
+<script src="/static/memory.js"></script>
+<script src="/static/computer.js"></script>
+<script src="/static/camera.js"></script>
+<script src="/static/planner.js"></script>
+</body>
+</html>
