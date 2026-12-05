@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # JARVIS - Stage 1
 
 ## Setup (Windows PowerShell, inside this folder)
@@ -15,3 +16,6 @@ Open `.env` and edit it:
     python tests\test_stage7.py
 
 Never share or upload your `.env` file.
+=======
+# JARVIS-AI
+>>>>>>> bc7954da01aa260f295a7b6824422246f72678bc
